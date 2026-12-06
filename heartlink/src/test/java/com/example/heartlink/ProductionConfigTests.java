@@ -18,18 +18,33 @@ class ProductionConfigTests {
         return env;
     }
 
+    /** Environment.getProperty resolves placeholders strictly, so a missing variable is an error, not a default. */
     @Test
     void dockerProfileHasNoDefaultJwtSecret() throws IOException {
-        var binder = Binder.get(dockerEnvironment());
-        assertThatThrownBy(() -> binder.bind("app.jwt.secret", String.class))
-                .hasStackTraceContaining("JWT_SECRET");
+        var env = dockerEnvironment();
+        assertThatThrownBy(() -> env.getProperty("app.jwt.secret"))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("JWT_SECRET");
     }
 
     @Test
     void dockerProfileHasNoDefaultDatabasePassword() throws IOException {
-        var binder = Binder.get(dockerEnvironment());
-        assertThatThrownBy(() -> binder.bind("spring.datasource.password", String.class))
-                .hasStackTraceContaining("DB_PASSWORD");
+        var env = dockerEnvironment();
+        assertThatThrownBy(() -> env.getProperty("spring.datasource.password"))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("DB_PASSWORD");
+    }
+
+    /**
+     * @ConfigurationProperties binding keeps an unresolved placeholder as literal text instead of failing, so the
+     * application relies on the signing key check: the literal is far shorter than 32 bytes and is rejected.
+     */
+    @Test
+    void anUnsetJwtSecretCannotBecomeASigningKey() throws IOException {
+        String literal = Binder.get(dockerEnvironment()).bind("app.jwt.secret", String.class).get();
+        assertThat(literal).isEqualTo("${JWT_SECRET}");
+        assertThatThrownBy(() -> io.jsonwebtoken.security.Keys.hmacShaKeyFor(literal.getBytes(java.nio.charset.StandardCharsets.UTF_8)))
+                .isInstanceOf(io.jsonwebtoken.security.WeakKeyException.class);
     }
 
     @Test
