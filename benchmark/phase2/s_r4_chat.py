@@ -37,7 +37,7 @@ async def push():
             async with sess.get(lib.BASE + "/api/v1/notifications/stream",
                                 headers={"Authorization": "Bearer " + lib.token(uid)}) as r:
                 async for line in r.content:
-                    if line.startswith(b"event: message.created"):
+                    if line.startswith(b"event:") and b"message.created" in line:   # Spring writes "event:name" (no space)
                         got[uid] = time.perf_counter()
                         return
 
