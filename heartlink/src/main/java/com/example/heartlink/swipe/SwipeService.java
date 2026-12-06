@@ -32,6 +32,8 @@ public class SwipeService {
         this.idempotency = idempotency;
     }
 
+    /** Needs its own @Transactional: the call below goes through `this`, so the proxy of the 3-argument method is skipped. */
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public SwipeResponse swipe(Long userId, SwipeRequest request) {
         return swipe(userId, request, null);
     }
