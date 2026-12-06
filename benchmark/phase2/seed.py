@@ -35,6 +35,15 @@ def main(n_users=50_000):
             cur.execute("""INSERT INTO swipes(swiper_id, target_id, action, created_at)
                            SELECT p, t, 'PASS', now()
                            FROM unnest(%s::bigint[]) p CROSS JOIN generate_series(1, %s) t""", (ids, h))
+    # 1.000 active matches (id 1..1000) between user 30000+i and 40000+i, 30 messages each; used by
+    # the chat scripts (s_r3_mixed, s_r4_chat, s_mixed_final): the partner of uid is uid + 10000.
+    cur.execute("""INSERT INTO matches(user_a_id, user_b_id, status, created_at)
+                   SELECT 30000 + g, 40000 + g, 'ACTIVE', now() FROM generate_series(1, 1000) g
+                   ORDER BY g""")
+    cur.execute("""INSERT INTO messages(match_id, sender_id, content, created_at)
+                   SELECT m.id, CASE WHEN k % 2 = 0 THEN m.user_a_id ELSE m.user_b_id END,
+                          'message ' || k, now() - make_interval(secs => 100 - k)
+                   FROM matches m CROSS JOIN generate_series(1, 30) k""")
     cur.execute("ANALYZE")
     out = Path(__file__).parent / "results"
     out.mkdir(exist_ok=True)
