@@ -11,7 +11,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 /** A2: passwords are limited by encoded size, so BCrypt never receives more than 72 bytes (which used to cause HTTP 500). */
 class PasswordBytesTests {
-    static final var factory = Validation.buildDefaultValidatorFactory();
+    static final jakarta.validation.ValidatorFactory factory = Validation.buildDefaultValidatorFactory();
     static final Validator validator = factory.getValidator();
 
     @AfterAll
